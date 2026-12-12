@@ -1,5 +1,5 @@
 <!--
-SPDX-FileCopyrightText: 2026 Hanzla Baig (github.com/hanzlabaig-dev)
+SPDX-FileCopyrightText: 2026 Faseeh Zaman F S <effessdev@gmail.com> (github.com/effessdev)
 SPDX-License-Identifier: GPL-3.0-only
 -->
 
