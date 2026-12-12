@@ -15,12 +15,15 @@ blocks through the clipboard. It is **off by default**.
 2. Click **MCP: off** in the panel to start the server.
 3. Click **Connect AI tool** in the message that appears, and pick your tool.
 
-| Tool              | What happens                                                                             |
-| ----------------- | ---------------------------------------------------------------------------------------- |
-| Claude Desktop    | Its config file is updated for you (needs Node.js). Quit and reopen the app              |
-| Cursor            | `~/.cursor/mcp.json` is updated for you                                                  |
-| ChatGPT (website) | You run a tunnel, paste its address, and get the link to add (see [Web apps](#web-apps)) |
-| Another tool      | The config is copied; paste it into that tool's MCP settings                             |
+| Tool            | What happens                                                                  |
+| --------------- | ----------------------------------------------------------------------------- |
+| Claude website  | Nothing to install: you make the port public in VS Code and get a link to add |
+| ChatGPT website | The same, with ChatGPT's steps                                                |
+| Claude Desktop  | Its config file is updated for you (needs Node.js). Quit and reopen the app   |
+| Cursor          | `~/.cursor/mcp.json` is updated for you                                       |
+| Another tool    | The config is copied; paste it into that tool's MCP settings                  |
+
+See [Web apps](#web-apps) before connecting a website.
 
 Automatic setup changes only the `reptclip` entry, backs the file up as
 `<name>.reptclip-backup`, and leaves a file it cannot parse untouched. The same
@@ -86,12 +89,13 @@ A web app runs on someone else's servers and cannot reach `127.0.0.1`. You would
 have to publish the port with a tunnel, which **exposes your project to the
 internet**, protected by the token only.
 
-1. Start a tunnel to `http://127.0.0.1:39277` with the tunnel tool you use.
-2. Add the tunnel's hostname to `reptclip.mcp.allowedHosts`.
-3. If the app cannot send an `Authorization` header, turn on
-   `reptclip.mcp.allowTokenInUrl` and copy the **URL containing the token**.
-   URLs tend to be logged, so reset the token when you are done.
-4. Stop the tunnel afterwards.
+**Connect AI tool** walks you through it: forward port `39277` in VS Code's
+**Ports** view, set its visibility to **Public**, and paste the forwarded
+address. It then adds the hostname to `reptclip.mcp.allowedHosts`, turns on
+`reptclip.mcp.allowTokenInUrl` and copies the link to add in the web app.
+
+Any other HTTPS tunnel works too. URLs tend to be logged, so when you are done
+stop forwarding the port and run **ReptClip: Reset MCP Access Token**.
 
 Some web apps accept only OAuth sign-in, which this server does not implement,
 and several limit custom MCP servers by plan. Check your app's documentation.

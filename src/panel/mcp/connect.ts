@@ -3,7 +3,7 @@
 
 /**
  * "Connect AI tool": the guided setup. Desktop apps get their config written
- * for them; ChatGPT, which runs in the cloud, gets walked through a tunnel.
+ * for them; websites, which run in the cloud, are walked through a public link.
  */
 
 import { execFile } from "child_process";
@@ -109,14 +109,43 @@ async function connectDesktopApp(
   );
 }
 
-async function connectChatGpt(info: ConnectionInfo): Promise<void> {
+interface WebApp {
+  label: string;
+  /** Page where the user adds the server. */
+  page: string;
+  steps: string;
+}
+
+const CLAUDE_WEB: WebApp = {
+  label: "claude.ai",
+  page: "https://claude.ai/customize/connectors",
+  steps:
+    "Add custom connector → paste as the URL → authentication: No sign-in → Add",
+};
+
+const CHATGPT_WEB: WebApp = {
+  label: "ChatGPT",
+  page: "https://chatgpt.com/plugins",
+  steps:
+    "Add custom MCP server → paste as Server URL → Authentication: No authentication → create",
+};
+
+/** Tunnel hostnames change between runs, so old ones are dropped. */
+const TUNNEL_DOMAINS = [".devtunnels.ms", ".trycloudflare.com"];
+
+/**
+ * Web apps run on the internet and cannot reach this computer. VS Code's own
+ * port forwarding provides the public address, so nothing has to be installed.
+ * Making the port public stays a manual step on purpose.
+ */
+async function connectWebApp(app: WebApp, info: ConnectionInfo): Promise<void> {
   const proceed = "Continue";
   const choice = await vscode.window.showWarningMessage(
-    "Connect ChatGPT?",
+    `Connect ${app.label}?`,
     {
       modal: true,
       detail:
-        "ChatGPT runs on the internet, so your project has to be reachable from there through a tunnel. Anyone who gets the link can use it, so keep it private and stop the tunnel when you finish.\n\nYou need cloudflared installed. On Windows: winget install Cloudflare.cloudflared",
+        "A website can only reach your project through a public link. Anyone who gets the link can use it, so keep it private and stop forwarding the port when you finish.\n\nVS Code creates the link for you (it may ask you to sign in to GitHub).",
     },
     proceed,
   );
@@ -124,18 +153,16 @@ async function connectChatGpt(info: ConnectionInfo): Promise<void> {
     return;
   }
 
-  // Typed but not run: publishing to the internet stays the user's action.
-  const terminal = vscode.window.createTerminal("ReptClip tunnel");
-  terminal.show();
-  terminal.sendText(
-    `cloudflared tunnel --url ${new URL(info.url).origin}`,
-    false,
-  );
-
+  const { port, origin } = new URL(info.url);
+  // The Ports view is built in; if a fork of VS Code lacks it, the input box
+  // below still accepts an address from any other tunnel.
+  await vscode.commands
+    .executeCommand("~remote.forwardedPorts.focus")
+    .then(undefined, () => undefined);
   const address = await vscode.window.showInputBox({
-    title: "Connect ChatGPT",
-    prompt:
-      "Press Enter in the terminal, then paste the https://….trycloudflare.com address it prints",
+    title: `Connect ${app.label}`,
+    prompt: `In the Ports tab below: Forward a Port → ${port} → right-click it → Port Visibility → Public. Then paste the Forwarded Address here`,
+    placeHolder: `https://….devtunnels.ms (or any https tunnel to ${origin})`,
     ignoreFocusOut: true,
     validateInput: (value) =>
       !value || tunnelHost(value) ? undefined : "Paste the full https address",
@@ -147,24 +174,23 @@ async function connectChatGpt(info: ConnectionInfo): Promise<void> {
 
   const hosts = settings().get<string[]>("allowedHosts", []);
   if (!hosts.includes(host)) {
-    // Quick tunnel names change on every run, so drop the old ones.
     await save("allowedHosts", [
-      ...hosts.filter((name) => !name.endsWith(".trycloudflare.com")),
+      ...hosts.filter(
+        (name) => !TUNNEL_DOMAINS.some((domain) => name.endsWith(domain)),
+      ),
       host,
     ]);
   }
   await save("allowTokenInUrl", true);
   await copyToClipboard(`https://${host}/mcp/${info.token}`);
 
-  const open = "Open ChatGPT";
+  const open = `Open ${app.label}`;
   const next = await vscode.window.showInformationMessage(
-    "Server address copied. In ChatGPT: Plugins → Add custom MCP server → paste it as Server URL → Authentication: No authentication → create.",
+    `Link copied. In ${app.label}: ${app.steps}.`,
     open,
   );
   if (next === open) {
-    await vscode.env.openExternal(
-      vscode.Uri.parse("https://chatgpt.com/plugins"),
-    );
+    await vscode.env.openExternal(vscode.Uri.parse(app.page));
   }
 }
 
@@ -174,10 +200,13 @@ export async function connectTool(
   copyConfig: () => Promise<void>,
 ): Promise<void> {
   const tools: Record<string, () => Promise<void>> = {
-    "Claude Desktop": () =>
+    "Claude website (nothing to install)": () =>
+      connectWebApp(CLAUDE_WEB, info),
+    "ChatGPT website (nothing to install)": () =>
+      connectWebApp(CHATGPT_WEB, info),
+    "Claude Desktop app": () =>
       connectDesktopApp("claude-desktop", "Claude Desktop", info, copyConfig),
-    Cursor: () => connectDesktopApp("cursor", "Cursor", info, copyConfig),
-    "ChatGPT (website)": () => connectChatGpt(info),
+    "Cursor app": () => connectDesktopApp("cursor", "Cursor", info, copyConfig),
     "Another tool (copy config)": copyConfig,
   };
   const picked = await vscode.window.showQuickPick(Object.keys(tools), {
