@@ -12,9 +12,21 @@ blocks through the clipboard. It is **off by default**.
 ## Quick start
 
 1. Open your project in VS Code.
-2. Run **ReptClip: Start MCP Server** (or click **MCP: off** in the panel).
-3. Run **ReptClip: Copy MCP Client Config**, pick the kind of client, and paste
-   the result into that client's MCP settings.
+2. Click **MCP: off** in the panel to start the server.
+3. Click **Connect AI tool** in the message that appears, and pick your tool.
+
+| Tool              | What happens                                                                             |
+| ----------------- | ---------------------------------------------------------------------------------------- |
+| Claude Desktop    | Its config file is updated for you (needs Node.js). Quit and reopen the app              |
+| Cursor            | `~/.cursor/mcp.json` is updated for you                                                  |
+| ChatGPT (website) | You run a tunnel, paste its address, and get the link to add (see [Web apps](#web-apps)) |
+| Another tool      | The config is copied; paste it into that tool's MCP settings                             |
+
+Automatic setup changes only the `reptclip` entry, backs the file up as
+`<name>.reptclip-backup`, and leaves a file it cannot parse untouched. The same
+setup is available as **ReptClip: Connect AI Tool (MCP)**.
+
+To set a tool up by hand, run **ReptClip: Copy MCP Client Config**.
 
 The status bar shows `MCP :39277` while the server runs; click it to copy the
 config, stop the server or replace the token.

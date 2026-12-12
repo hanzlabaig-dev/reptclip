@@ -81,6 +81,11 @@
         "category": "ReptClip"
       },
       {
+        "command": "reptclip.mcp.connect",
+        "title": "Connect AI Tool (MCP)",
+        "category": "ReptClip"
+      },
+      {
         "command": "reptclip.mcp.copyConfig",
         "title": "Copy MCP Client Config",
         "category": "ReptClip"
@@ -103,6 +108,10 @@
         },
         {
           "command": "reptclip.mcp.stop",
+          "when": "workspaceFolderCount != 0"
+        },
+        {
+          "command": "reptclip.mcp.connect",
           "when": "workspaceFolderCount != 0"
         },
         {

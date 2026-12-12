@@ -17,6 +17,7 @@ import { startMcpServer, type McpServer } from "../../core/mcp/httpServer";
 import { createToolHost } from "../../core/mcp/tools";
 import { copyToClipboard } from "../clipboard";
 import { createBackend, type PanelLink } from "./backend";
+import { connectTool } from "./connect";
 
 /** Key in VS Code's encrypted secret storage. */
 const TOKEN_KEY = "reptclip.mcp.token";
@@ -52,6 +53,7 @@ export class McpController implements vscode.Disposable {
     this.disposables.push(
       command("start", () => this.start()),
       command("stop", () => this.stop()),
+      command("connect", () => this.connect()),
       command("copyConfig", () => this.copyConfig()),
       command("resetToken", () => this.resetToken()),
       command("menu", () => this.menu()),
@@ -211,13 +213,13 @@ export class McpController implements vscode.Disposable {
     this.showStatus(rootDir);
     this.notify();
     if (!quiet) {
-      const copy = "Copy client config";
+      const connect = "Connect AI tool";
       void vscode.window
         .showInformationMessage(
           `ReptClip MCP server is running for "${path.basename(rootDir)}" at ${this.server.url}`,
-          copy,
+          connect,
         )
-        .then((choice) => (choice === copy ? this.copyConfig() : undefined));
+        .then((choice) => (choice === connect ? this.connect() : undefined));
     }
   }
 
@@ -250,6 +252,7 @@ export class McpController implements vscode.Disposable {
   private async menu(): Promise<void> {
     const actions = this.isRunning()
       ? {
+          "Connect AI tool": () => this.connect(),
           "Copy client config": () => this.copyConfig(),
           "Stop server": () => this.stop(),
           "Reset access token": () => this.resetToken(),
@@ -268,6 +271,25 @@ export class McpController implements vscode.Disposable {
     await this.restart();
     void vscode.window.showInformationMessage(
       "ReptClip: MCP token replaced. Update your MCP clients with the new config.",
+    );
+  }
+
+  /** Starts the server if needed, then runs the guided setup. */
+  private async connect(): Promise<void> {
+    await this.start(true);
+    if (!this.server) {
+      void vscode.window.showWarningMessage(
+        "ReptClip: open a folder before connecting an AI tool.",
+      );
+      return;
+    }
+    await connectTool(
+      {
+        url: this.server.url,
+        token: await this.token(),
+        bridgePath: this.bridgePath(),
+      },
+      () => this.copyConfig(),
     );
   }
 
