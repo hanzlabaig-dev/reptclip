@@ -30,6 +30,7 @@ import {
 import type { CheckpointHistory } from "../ReptClipViewProvider/history";
 import { createOutlineProvider } from "../ReptClipViewProvider/outline";
 import {
+  approvePendingPreview,
   cancelPendingPreview,
   hasPendingPreview,
   onPendingPreviewChange,
@@ -175,9 +176,20 @@ function mcpPrompts(
       signal.addEventListener("abort", cancel);
       if (requireApproval) {
         // Say who is asking: the diff tab alone looks like the user's own.
-        void vscode.window.showInformationMessage(
-          "ReptClip: an AI tool connected over MCP wants to change files. Review the diff, then click Apply in the ReptClip panel or status bar. Close the diff to reject.",
-        );
+        // One click approves or rejects, so nobody has to find the panel.
+        void vscode.window
+          .showInformationMessage(
+            "An AI tool wants to change files. Review the diff that opened, then choose.",
+            "Apply",
+            "Reject",
+          )
+          .then((choice) => {
+            if (choice === "Apply") {
+              approvePendingPreview(rootDir);
+            } else if (choice === "Reject") {
+              cancelPendingPreview(rootDir);
+            }
+          });
       }
       try {
         const outcome = await panel.preview!(request);
