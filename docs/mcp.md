@@ -43,6 +43,50 @@ config, stop the server or replace the token.
 Config file layouts differ between clients. The copied JSON uses the common
 `mcpServers` shape; adjust the outer keys if your client documents another.
 
+## Connection guides
+
+Start with **MCP: off** in the panel, then use **Connect AI tool**
+(status bar: `MCP :39277`).
+
+### Claude Desktop app
+
+1. Install the app from claude.ai/download, open it once and sign in.
+2. **Connect AI tool** → **Claude Desktop app** → allow editing if you want it.
+3. Quit Claude completely (tray icon → Quit) and open it again.
+4. Ask: "List my project files with reptclip."
+
+If VS Code says the app was not found, the app has not been opened yet, or this
+window is remote (WSL, SSH). Use **Another tool (copy config)** instead.
+
+### Claude website or ChatGPT website
+
+Nothing to install, but the project becomes reachable from the internet.
+
+1. **Connect AI tool** → the website.
+2. In the **Ports** tab: **Forward a Port** → `39277` → right-click it → **Port
+   Visibility → Public**. Paste the forwarded address when asked.
+3. The link is copied. Press **Open …** and add a custom connector or MCP
+   server with that link as its URL and **no authentication**.
+4. When finished, stop forwarding and run **Reset MCP Access Token**.
+
+Some plans do not offer custom connectors; see [Web apps](#web-apps).
+
+### Cursor
+
+**Connect AI tool** → **Cursor app**, then restart Cursor.
+
+### Any other tool
+
+**ReptClip: Copy MCP Client Config**, choose **Stdio** or **HTTP**, and paste it
+into the tool's MCP settings.
+
+### Editing
+
+Editing is off until you allow it in **Connect AI tool** or turn on
+`reptclip.mcp.allowWrites`. Each change then opens as a diff in VS Code: click
+**Apply** in the notification. The AI tool waits for you, so reconnect it after
+turning editing on and keep an eye on VS Code.
+
 ## Tools
 
 | Tool               | What it does                                                               |
