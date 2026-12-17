@@ -194,6 +194,25 @@ async function connectWebApp(app: WebApp, info: ConnectionInfo): Promise<void> {
   }
 }
 
+/**
+ * Editing is off by default, which leaves the AI with read-only tools. Ask once
+ * here so "edit/delete" works without hunting for a setting. Every change still
+ * opens as a diff that the user approves.
+ */
+async function askAboutEditing(): Promise<void> {
+  if (settings().get<boolean>("allowWrites", false)) {
+    return;
+  }
+  const allow = "Allow editing (I approve each change)";
+  const readOnly = "Read only";
+  const choice = await vscode.window.showQuickPick([allow, readOnly], {
+    placeHolder: "Should the AI be able to edit, create and delete files?",
+  });
+  if (choice === allow) {
+    await save("allowWrites", true);
+  }
+}
+
 /** Asks which tool to connect and sets it up. */
 export async function connectTool(
   info: ConnectionInfo,
@@ -212,7 +231,9 @@ export async function connectTool(
   const picked = await vscode.window.showQuickPick(Object.keys(tools), {
     placeHolder: "Which AI tool do you want to connect?",
   });
-  if (picked) {
-    await tools[picked]();
+  if (!picked) {
+    return;
   }
+  await askAboutEditing();
+  await tools[picked]();
 }
