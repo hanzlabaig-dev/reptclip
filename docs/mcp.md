@@ -69,8 +69,9 @@ Results longer than 200,000 characters are cut, with a note saying so.
 - **Secrets.** Text that looks like a credential is only sent after you allow it
   (`reptclip.warnOnSecrets`).
 - **Read-only until you say otherwise** (`reptclip.mcp.allowWrites`).
+  **Connect AI tool** asks whether to allow editing.
 - **You approve changes.** With `reptclip.mcp.requireApproval` (default), each
-  change opens as a diff. Click **Apply** in the panel or status bar, or close
+  change opens as a diff. Click **Apply** or **Reject** in the notification (or **Apply** in the panel), or close
   the diff to reject. Deletes, moves and ignore-file edits ask once more.
 - **Undo works.** MCP changes go on the panel's Undo history.
 - **No surprise settings.** All `reptclip.mcp.*` settings are user settings; a
@@ -132,7 +133,9 @@ AI tool ──stdio─▶ mcp-stdio.ts ┘        │
                         the same read and write pipelines as Execute Block
 ```
 
-`panel/mcp/controller.ts` owns the commands, token and status bar. Everything
+`panel/mcp/controller.ts` owns the commands, token and status bar,
+`panel/mcp/connect.ts` the guided setup, and `core/mcp/clientConfig.ts` the
+safe editing of other apps' config files. Everything
 under `core/` is free of `vscode` imports.
 
 The server speaks protocol `2026-07-28` (stateless) and the earlier
