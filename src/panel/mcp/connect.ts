@@ -29,9 +29,13 @@ const settings = () => vscode.workspace.getConfiguration("reptclip.mcp");
 const save = (name: string, value: unknown) =>
   settings().update(name, value, vscode.ConfigurationTarget.Global);
 
-function hasNode(): Promise<boolean> {
+/** The bridge uses the built-in `fetch`, which needs Node 18 or newer. */
+function hasUsableNode(): Promise<boolean> {
   return new Promise((resolve) => {
-    execFile("node", ["--version"], (error) => resolve(!error));
+    execFile("node", ["--version"], (error, stdout) => {
+      const major = Number(/^v(\d+)\./.exec(stdout.trim())?.[1]);
+      resolve(!error && major >= 18);
+    });
   });
 }
 
@@ -66,9 +70,9 @@ async function connectDesktopApp(
   }
   // Claude Desktop starts the bridge with Node; Cursor talks HTTP itself.
   const usesBridge = app === "claude-desktop";
-  if (usesBridge && !(await hasNode())) {
+  if (usesBridge && !(await hasUsableNode())) {
     return offerCopy(
-      `ReptClip: ${label} needs Node.js. Install it from nodejs.org, restart VS Code and try again.`,
+      `ReptClip: ${label} needs Node.js 18 or newer. Install it from nodejs.org, restart VS Code and try again.`,
     );
   }
 

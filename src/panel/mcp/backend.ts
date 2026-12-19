@@ -118,6 +118,7 @@ function mcpPrompts(
   rootDir: string,
   requireApproval: boolean,
   signal: AbortSignal,
+  rewrites: readonly string[] = [],
 ): WritePrompts {
   const panel = createWritePrompts(rootDir);
   return {
@@ -179,7 +180,9 @@ function mcpPrompts(
         // One click approves or rejects, so nobody has to find the panel.
         void vscode.window
           .showInformationMessage(
-            "An AI tool wants to change files. Review the diff that opened, then choose.",
+            rewrites.length > 0
+              ? `An AI tool wants to REPLACE THE WHOLE FILE: ${rewrites.join(", ")}. Check the diff carefully, then choose.`
+              : "An AI tool wants to change files. Review the diff that opened, then choose.",
             "Apply",
             "Reject",
           )
@@ -200,6 +203,42 @@ function mcpPrompts(
       }
     },
   };
+}
+
+/**
+ * Files a block empties or deletes and then writes again. Models do this when a
+ * small edit fails, which throws away the file's history in the diff, so the
+ * user is told before approving.
+ */
+function wholeFileRewrites(body: string): string[] {
+  const emptied = new Set<string>();
+  const rewritten = new Set<string>();
+  for (const block of parseDiffBlocks(body)) {
+    if (block.kind === "clear" || block.kind === "delete") {
+      emptied.add(block.file);
+    } else if (block.kind === undefined && emptied.has(block.file)) {
+      rewritten.add(block.file);
+    }
+  }
+  return [...rewritten];
+}
+
+/**
+ * Adds the next step to the errors a model most often gets wrong. The bare
+ * message ("No match found") invites a rewrite of the whole file.
+ */
+function withEditHint(err: unknown): Error {
+  const error = err instanceof Error ? err : new Error(String(err));
+  const text = error.message;
+  let hint: string | undefined;
+  if (/No match found|matches multiple locations/.test(text)) {
+    hint =
+      "Read the file again with read_file and copy the SEARCH text exactly from it, with just enough lines to be unique. Do not rewrite the whole file. Nothing was changed.";
+  } else if (/already exists/.test(text)) {
+    hint =
+      "To change an existing file, use a SEARCH/REPLACE block with a short SEARCH from the current content. An empty SEARCH is only for new files.";
+  }
+  return hint ? new Error(`${text}\n\nHint: ${hint}`) : error;
 }
 
 /** Rejects edits to files that execute by themselves (see `isAutoRunPath`). */
@@ -293,6 +332,7 @@ export function createBackend(rootDir: string, panel: PanelLink): ToolBackend {
         );
       }
       const body = writeBody(changes);
+      const rewrites: string[] = [];
       const requireApproval = mcpSetting("requireApproval", true);
       if (!requireApproval) {
         await refuseAutoRunFiles(rootDir, body);
@@ -301,17 +341,20 @@ export function createBackend(rootDir: string, panel: PanelLink): ToolBackend {
       panel.writeStarted();
       try {
         await panel.history.ensureHydrated(rootDir);
+        rewrites.push(...wholeFileRewrites(body));
         const outcome = await commitWriteBlock(
           rootDir,
           body,
           panel.history,
-          mcpPrompts(rootDir, requireApproval, signal),
+          mcpPrompts(rootDir, requireApproval, signal, rewrites),
         );
         if (outcome.kind === "already-applied") {
           return "Nothing changed: this exact edit was already applied.";
         }
         const { modified, created, deleted, fuzzy } = outcome.result;
         return `Applied: ${modified} modified, ${created} created, ${deleted} deleted${fuzzy ? `, ${fuzzy} fuzzy` : ""}.`;
+      } catch (err) {
+        throw withEditHint(err);
       } finally {
         panel.writeFinished(rootDir);
       }

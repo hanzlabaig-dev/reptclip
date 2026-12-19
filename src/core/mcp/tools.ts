@@ -127,7 +127,12 @@ exact existing text, matching one place only
 replacement text
 >>>>>>> REPLACE
 
-An empty SEARCH creates a file. Other operations: a path line followed by "delete" or "clear"; or a path line, "to", and the new path, each on its own line. Never use "..." placeholders.`,
+An empty SEARCH creates a NEW file (it fails if the file exists). Other operations: a path line followed by "delete" or "clear"; or a path line, "to", and the new path, each on its own line. Never use "..." placeholders.
+
+Rules for good edits:
+- Read the file with read_file right before editing, and copy the SEARCH text exactly from that result.
+- Change only what needs changing: use a short SEARCH (a few lines, unique in the file), one block per change. Never rewrite a whole file, and never "clear" or "delete" a file just to write it again; the user reviews every line of the diff.
+- If a call fails, the error says why. Read the file again and retry with a smaller, exact SEARCH instead of rewriting the file.`,
   inputSchema: schema({ changes: string("The operations to apply.") }, [
     "changes",
   ]),

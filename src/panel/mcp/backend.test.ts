@@ -18,6 +18,7 @@ import Module from "node:module";
 const settings = new Map<string, unknown>();
 const modalAnswers: Array<string | undefined> = [];
 const warnings: string[] = [];
+const infos: string[] = [];
 let tabs: any[] = [];
 let tabListeners: Array<() => void> = [];
 
@@ -118,7 +119,9 @@ const fakeVscode: any = {
       return modalAnswers.shift();
     },
     async showTextDocument() {},
-    async showInformationMessage() {},
+    async showInformationMessage(message: string) {
+      infos.push(message);
+    },
   },
 };
 
@@ -156,6 +159,7 @@ async function project(values: Record<string, unknown> = {}) {
   }
   modalAnswers.length = 0;
   warnings.length = 0;
+  infos.length = 0;
   tabs = [];
   const history = new CheckpointHistory();
   let running = 0;
@@ -270,4 +274,40 @@ test("without approval, deletes still ask and auto-run files are refused", async
     backend.applyChanges(edit(".env", "", "x"), never()),
     /ignored|gitignore/i,
   );
+});
+
+test("a failed edit tells the model to re-read, not to rewrite the file", async () => {
+  const { backend, content } = await project({ "mcp.allowWrites": true });
+  const missing = `block-type: write\n${edit("a.txt", "not there", "x")}`;
+  await assert.rejects(
+    backend.applyChanges(missing, never()),
+    /No match found[\s\S]*read_file[\s\S]*Do not rewrite/,
+  );
+  const create = `block-type: write\n${edit("a.txt", "", "all new")}`;
+  await assert.rejects(
+    backend.applyChanges(create, never()),
+    /already exists[\s\S]*short SEARCH/,
+  );
+  assert.equal(await content(), "one\ntwo\n");
+});
+
+test("replacing a whole file is called out before approval", async () => {
+  const { root, backend, content } = await project({
+    "mcp.allowWrites": true,
+  });
+  const rewrite = `block-type: write\na.txt\nclear\n\n${edit("a.txt", "", "fresh")}`;
+  const applying = backend.applyChanges(rewrite, never());
+  await until(() => preview.hasPendingPreview(root));
+  assert.match(infos.join("\n"), /REPLACE THE WHOLE FILE: a\.txt/);
+  preview.approvePendingPreview(root);
+  await applying;
+  assert.equal(await content(), "fresh");
+
+  const small = `block-type: write\n${edit("a.txt", "fresh", "fresher")}`;
+  infos.length = 0;
+  const editing = backend.applyChanges(small, never());
+  await until(() => preview.hasPendingPreview(root));
+  assert.doesNotMatch(infos.join("\n"), /WHOLE FILE/);
+  preview.approvePendingPreview(root);
+  await editing;
 });

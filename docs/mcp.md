@@ -15,13 +15,13 @@ blocks through the clipboard. It is **off by default**.
 2. Click **MCP: off** in the panel to start the server.
 3. Click **Connect AI tool** in the message that appears, and pick your tool.
 
-| Tool            | What happens                                                                  |
-| --------------- | ----------------------------------------------------------------------------- |
-| Claude website  | Nothing to install: you make the port public in VS Code and get a link to add |
-| ChatGPT website | The same, with ChatGPT's steps                                                |
-| Claude Desktop  | Its config file is updated for you (needs Node.js). Quit and reopen the app   |
-| Cursor          | `~/.cursor/mcp.json` is updated for you                                       |
-| Another tool    | The config is copied; paste it into that tool's MCP settings                  |
+| Tool            | What happens                                                                    |
+| --------------- | ------------------------------------------------------------------------------- |
+| Claude website  | Nothing to install: you make the port public in VS Code and get a link to add   |
+| ChatGPT website | The same, with ChatGPT's steps                                                  |
+| Claude Desktop  | Its config file is updated for you (needs Node.js 18+). Quit and reopen the app |
+| Cursor          | `~/.cursor/mcp.json` is updated for you                                         |
+| Another tool    | The config is copied; paste it into that tool's MCP settings                    |
 
 See [Web apps](#web-apps) before connecting a website.
 
@@ -151,15 +151,16 @@ example `http://localhost:6274`) to `reptclip.mcp.allowedOrigins`.
 
 ## Troubleshooting
 
-| Symptom                       | Fix                                                                                               |
-| ----------------------------- | ------------------------------------------------------------------------------------------------- |
-| "port is in use"              | Another window runs the server. Stop it, or change `reptclip.mcp.port` and copy the config again. |
-| `401`                         | The token changed. Copy the config again.                                                         |
-| `403 Host not allowed`        | Add the hostname to `reptclip.mcp.allowedHosts`.                                                  |
-| `403 Origin not allowed`      | Add the origin to `reptclip.mcp.allowedOrigins`.                                                  |
-| "Cannot reach ReptClip"       | The server is not running in VS Code.                                                             |
-| No `apply_changes` tool       | Turn on `reptclip.mcp.allowWrites`, then reconnect the client.                                    |
-| Write times out in the client | The client stopped waiting before you approved. Raise its tool timeout and retry.                 |
+| Symptom                       | Fix                                                                                                                                                  |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "port is in use"              | Another window runs the server. Stop it, or change `reptclip.mcp.port` and copy the config again.                                                    |
+| `401`                         | The token changed. Copy the config again.                                                                                                            |
+| `403 Host not allowed`        | Add the hostname to `reptclip.mcp.allowedHosts`.                                                                                                     |
+| `403 Origin not allowed`      | Add the origin to `reptclip.mcp.allowedOrigins`.                                                                                                     |
+| "Cannot reach ReptClip"       | The server is not running in VS Code.                                                                                                                |
+| The AI rewrites a whole file  | The notification says "REPLACE THE WHOLE FILE": choose **Reject**. A failed edit now tells the AI to re-read the file and retry with a smaller edit. |
+| No `apply_changes` tool       | Turn on `reptclip.mcp.allowWrites`, then reconnect the client.                                                                                       |
+| Write times out in the client | The client stopped waiting before you approved. Raise its tool timeout and retry.                                                                    |
 
 One window serves one folder. In a multi-root workspace you are asked which one
 (auto-start picks the first).
